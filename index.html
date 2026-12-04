@@ -202,6 +202,54 @@
       transform: none;
       text-align: right;
     }
+
+    /* ─────────────────────────────────────────────────────────────
+       화면 크기별 배치
+       · 폰: 지금 그대로 (판 최대 560px)
+       · 태블릿·대화면: 판 크기를 화면에 맞춰 최대로 키운다
+         (실제 값은 스크립트가 --board-col-max 로 계산해 넣는다)
+    ───────────────────────────────────────────────────────────── */
+    @media (min-width: 640px) {
+      #appMain {
+        padding: 8px 12px;
+      }
+      #boardShell {
+        padding: 8px;
+      }
+      .board-col {
+        max-width: var(--board-col-max, 560px);
+      }
+      /* 세로 배치에서는 상황판도 판과 같은 폭으로 */
+      #sidePanel {
+        max-width: var(--board-col-max, 560px);
+      }
+    }
+    @media (min-width: 1024px) {
+      /* 가로 2열: 오른쪽 상황판은 최소 폭으로 줄이고 남는 공간은 모두 판에 */
+      #appMain {
+        padding: 8px 16px;
+        max-width: 1400px;
+      }
+      .board-col {
+        max-width: var(--board-col-max, 620px);
+      }
+      #sidePanel {
+        width: 290px;
+        max-width: 290px;
+        gap: 8px;
+      }
+      #sidePanel > .wood-panel {
+        padding: 10px;
+      }
+      #sidePanel #moveHistoryList {
+        height: 9.5rem;
+      }
+      /* 가로 화면에서는 위·아래 선수 줄을 슬림하게 */
+      .player-bar {
+        padding-top: 3px;
+        padding-bottom: 3px;
+      }
+    }
   </style>
 </head>
 <body class="flex flex-col min-h-screen">
@@ -235,11 +283,11 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-3 sm:py-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6">
+  <main id="appMain" class="flex-1 w-full max-w-6xl mx-auto px-2.5 sm:px-5 py-3 sm:py-5 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-4 lg:gap-6">
     <!-- Left / Center: Board Area -->
-    <div class="w-full max-w-[560px] flex flex-col gap-2.5">
+    <div id="boardCol" class="board-col w-full flex flex-col gap-2.5">
       <!-- Top Player Strip -->
-      <div id="topPlayerBar" class="wood-panel rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+      <div id="topPlayerBar" class="player-bar wood-panel rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <span id="topBadge" class="w-8 h-8 rounded-full flex items-center justify-center font-serif-kr font-black text-sm border-2 shrink-0">漢</span>
           <div class="min-w-0">
@@ -257,7 +305,7 @@
       </div>
 
       <!-- Board Container -->
-      <div class="relative w-full board-shell rounded-2xl p-2 sm:p-3">
+      <div id="boardShell" class="relative w-full board-shell rounded-2xl p-2 sm:p-3">
         <div id="canvasWrapper" class="relative w-full" style="aspect-ratio: 9 / 10;">
           <canvas id="boardCanvas" class="w-full h-full block rounded-lg cursor-pointer touch-none"></canvas>
 
@@ -272,7 +320,7 @@
       </div>
 
       <!-- Bottom Player Strip -->
-      <div id="bottomPlayerBar" class="wood-panel rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
+      <div id="bottomPlayerBar" class="player-bar wood-panel rounded-xl px-3.5 py-2 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <span id="bottomBadge" class="w-8 h-8 rounded-full flex items-center justify-center font-serif-kr font-black text-sm border-2 shrink-0">楚</span>
           <div class="min-w-0">
@@ -299,7 +347,7 @@
     </div>
 
     <!-- Right Panel: AI Level, Controls, Eval Bar & Notation -->
-    <aside class="w-full max-w-[560px] lg:w-[340px] flex flex-col gap-3">
+    <aside id="sidePanel" class="w-full lg:w-[290px] flex flex-col gap-3">
       <!-- Status & AI Level Card -->
       <div class="wood-panel rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center justify-between gap-2">
@@ -2121,6 +2169,76 @@
       drawBoard();
     }
 
+    // ─────────────────────────────────────────────────────────────
+    // 화면에 맞춰 장기판을 최대한 크게 (태블릿·대화면)
+    //   가로 2열이면 오른쪽 상황판 폭을 빼고, 세로 배치면 화면 폭 전체를 쓴다.
+    //   판은 9:10 비율을 지키며 min(가용 폭, 가용 높이 × 0.9) 로 커진다.
+    // ─────────────────────────────────────────────────────────────
+    const appMainEl = document.getElementById('appMain');
+    const boardColEl = document.getElementById('boardCol');
+    const boardShellEl = document.getElementById('boardShell');
+    const sidePanelEl = document.getElementById('sidePanel');
+
+    function fitBoardSize() {
+      if (!appMainEl || !boardColEl || !boardShellEl) return;
+      const rootStyle = document.documentElement.style;
+
+      // 폰은 지금 크기 그대로 둔다
+      if (window.innerWidth < 640) {
+        rootStyle.removeProperty('--board-col-max');
+        return;
+      }
+
+      const mainCS = getComputedStyle(appMainEl);
+      const mainRect = appMainEl.getBoundingClientRect();
+      const padL = parseFloat(mainCS.paddingLeft) || 0;
+      const padR = parseFloat(mainCS.paddingRight) || 0;
+      const padT = parseFloat(mainCS.paddingTop) || 0;
+      const padB = parseFloat(mainCS.paddingBottom) || 0;
+      const isRow = mainCS.flexDirection.indexOf('row') === 0;
+
+      let availW = mainRect.width - padL - padR;
+      if (isRow && sidePanelEl) {
+        const gap = parseFloat(mainCS.columnGap || mainCS.gap) || 0;
+        availW -= sidePanelEl.getBoundingClientRect().width + gap;
+      }
+      availW = Math.max(200, availW);
+
+      const shellCS = getComputedStyle(boardShellEl);
+      const shellX = (parseFloat(shellCS.paddingLeft) || 0) + (parseFloat(shellCS.paddingRight) || 0)
+                   + (parseFloat(shellCS.borderLeftWidth) || 0) + (parseFloat(shellCS.borderRightWidth) || 0);
+      const shellY = (parseFloat(shellCS.paddingTop) || 0) + (parseFloat(shellCS.paddingBottom) || 0)
+                   + (parseFloat(shellCS.borderTopWidth) || 0) + (parseFloat(shellCS.borderBottomWidth) || 0);
+
+      const colCS = getComputedStyle(boardColEl);
+      const colGap = parseFloat(colCS.rowGap || colCS.gap) || 0;
+      let chromeH = shellY;
+      let itemCount = 1;
+      Array.prototype.forEach.call(boardColEl.children, (el) => {
+        if (el === boardShellEl) return;
+        if (el.offsetParent === null) return; // 숨김(빅장 안내 등)
+        chromeH += el.getBoundingClientRect().height;
+        itemCount++;
+      });
+      chromeH += colGap * Math.max(0, itemCount - 1);
+
+      const availH = Math.max(240, window.innerHeight - (mainRect.top + padT) - padB);
+      const wByHeight = (availH - chromeH) * 0.9;
+      const canvasW = Math.floor(Math.max(280, Math.min(availW - shellX, wByHeight)));
+      const colMax = Math.round(canvasW + shellX);
+      rootStyle.setProperty('--board-col-max', colMax + 'px');
+    }
+
+    let fitPending = 0;
+    function scheduleFit() {
+      if (fitPending) cancelAnimationFrame(fitPending);
+      fitPending = requestAnimationFrame(() => {
+        fitPending = 0;
+        fitBoardSize();
+        requestAnimationFrame(() => { resizeCanvas(); drawBoard(); });
+      });
+    }
+
     function rcToXY(r, c) {
       const dr = state.flipped ? (9 - r) : r;
       const dc = state.flipped ? (8 - c) : c;
@@ -2768,9 +2886,12 @@
       else if (e.key === 'f' || e.key === 'F') { state.flipped = !state.flipped; updateUI(); drawBoard(); }
     });
 
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', scheduleFit);
+    window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 200));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit);
     window.onload = () => {
       startNewGame();
+      fitBoardSize();
       resizeCanvas();
     };
   })();
