@@ -225,24 +225,78 @@
       }
     }
     @media (min-width: 1024px) {
-      /* 가로 2열: 오른쪽 상황판은 최소 폭으로 줄이고 남는 공간은 모두 판에 */
+      /* 가로 2열: 판은 화면 높이에 맞춰 최대, 오른쪽 상황판은 남는 가로 폭에 맞춰 넉넉하게 */
+      :root {
+        --side-w: clamp(330px, 34vw, 480px);
+      }
       #appMain {
         padding: 8px 16px;
-        max-width: 1400px;
+        max-width: 1560px;
       }
       .board-col {
         max-width: var(--board-col-max, 620px);
       }
       #sidePanel {
-        width: 290px;
-        max-width: 290px;
-        gap: 8px;
+        width: var(--side-w);
+        max-width: var(--side-w);
+        gap: 10px;
       }
       #sidePanel > .wood-panel {
-        padding: 10px;
+        padding: 14px 15px;
+      }
+      /* 넓어진 상황판에 맞춰 글자·버튼·기보 영역도 조금 더 큼직하게 */
+      #sidePanel .text-xs {
+        font-size: 13px;
+      }
+      #sidePanel .text-\[11px\] {
+        font-size: 12px;
+      }
+      #sidePanel .text-\[10px\] {
+        font-size: 11px;
+      }
+      #sidePanel .text-sm {
+        font-size: 15px;
+      }
+      #sidePanel button {
+        font-size: 13px;
+      }
+      #sidePanel #formationSwapCard button {
+        font-size: 12px;
+        padding: 5px 8px;
+      }
+      #sidePanel #statusBox {
+        padding: 11px 13px;
+      }
+      #sidePanel #statusText {
+        font-size: 15px;
+      }
+      #sidePanel #moveCountBadge,
+      #sidePanel #levelBadge {
+        font-size: 12px;
+        padding: 3px 10px;
+      }
+      #sidePanel #levelDesc {
+        font-size: 12px;
+      }
+      #sidePanel input[type="range"].level-slider {
+        height: 8px;
+      }
+      #sidePanel input[type="range"].level-slider::-webkit-slider-thumb {
+        width: 21px;
+        height: 21px;
+      }
+      #sidePanel input[type="range"].level-slider::-moz-range-thumb {
+        width: 21px;
+        height: 21px;
+      }
+      #sidePanel .level-ticks {
+        height: 16px;
+        font-size: 11px;
+        line-height: 16px;
       }
       #sidePanel #moveHistoryList {
-        height: 9.5rem;
+        height: 10.5rem;
+        font-size: 12px;
       }
       /* 가로 화면에서는 위·아래 선수 줄을 슬림하게 */
       .player-bar {
@@ -254,12 +308,14 @@
          (스크립트가 .bars-side 를 붙임) 선수 줄을 오른쪽 상황판 위로 보낸다 */
       #appMain.bars-side {
         display: grid;
-        grid-template-columns: auto 290px;
-        grid-template-rows: auto auto auto;
-        column-gap: 20px;
-        row-gap: 8px;
-        align-content: start;
+        grid-template-columns: auto var(--side-w);
+        grid-template-rows: auto auto minmax(0, 1fr);
+        column-gap: 22px;
+        row-gap: 10px;
         justify-content: center;
+        align-items: stretch;
+        /* 한 화면에 들어오도록 높이를 화면에 맞춘다 (스크립트가 --main-max-h 계산) */
+        max-height: var(--main-max-h, none);
       }
       #appMain.bars-side #boardCol {
         display: contents;
@@ -281,10 +337,67 @@
         grid-row: 1 / span 3;
         width: var(--board-col-max, 620px);
         max-width: 100%;
+        align-self: start;
+        justify-self: end;
       }
+      /* 상황판이 화면보다 길면 판은 그대로 두고 상황판 안에서만 넘긴다 */
       #appMain.bars-side #sidePanel {
         grid-column: 2;
         grid-row: 3;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+      }
+      #appMain.bars-side #sidePanel > div:last-child {
+        flex: 1 1 auto;
+        min-height: 6.5rem;
+      }
+      #appMain.bars-side #sidePanel #moveHistoryList {
+        height: auto;
+        flex: 1 1 auto;
+        min-height: 3.5rem;
+      }
+
+      /* 높이가 빠듯한 태블릿 가로(예: 1280×800)에서는 상황판을 살짝 조밀하게 —
+         기보까지 한 화면에 들어오도록 */
+      @media (max-height: 880px) {
+        #sidePanel {
+          gap: 7px;
+        }
+        #sidePanel > .wood-panel {
+          padding: 8px 11px;
+        }
+        #sidePanel .wood-panel.grid button {
+          padding-top: 8px;
+          padding-bottom: 8px;
+        }
+        #sidePanel .text-xs {
+          font-size: 12px;
+        }
+        #sidePanel .text-\[11px\] {
+          font-size: 11px;
+        }
+        #sidePanel .text-sm {
+          font-size: 13.5px;
+        }
+        #sidePanel #statusText {
+          font-size: 13.5px;
+        }
+        #sidePanel #statusBox {
+          padding: 7px 10px;
+        }
+        #sidePanel .level-ticks {
+          height: 15px;
+          font-size: 10.5px;
+          line-height: 15px;
+        }
+        #sidePanel #levelDesc {
+          font-size: 11.5px;
+        }
+        #sidePanel > div:last-child {
+          min-height: 5rem;
+        }
       }
     }
   </style>
@@ -2248,7 +2361,19 @@
       const shellY = (parseFloat(shellCS.paddingTop) || 0) + (parseFloat(shellCS.paddingBottom) || 0)
                    + (parseFloat(shellCS.borderTopWidth) || 0) + (parseFloat(shellCS.borderBottomWidth) || 0);
 
-      const availH = Math.max(240, window.innerHeight - (mainRect.top + padT) - padB);
+      // 브라우저 하단 UI가 화면을 덮는 기기(삼성 인터넷 등)에서는 실제로 보이는 높이를 쓴다
+      const vv = window.visualViewport;
+      const viewH = vv && vv.height ? Math.min(window.innerHeight, Math.round(vv.height)) : window.innerHeight;
+
+      const availH = Math.max(240, viewH - (mainRect.top + padT) - padB);
+
+      // 가로 2열(.bars-side)에서는 상황판이 화면 밖으로 밀려 페이지가 스크롤되지 않도록
+      // 작업 영역 높이를 화면에 딱 맞춰 둔다 (넘치는 부분은 상황판 안에서만 스크롤)
+      const mainTop = mainRect.top + window.scrollY;
+      rootStyle.setProperty('--main-max-h', Math.max(240, Math.round(viewH - mainTop)) + 'px');
+
+      // 아래 테두리·기물이 1px도 잘리지 않도록 세로 여유를 16px 남긴다
+      const SAFETY_H = 16;
 
       // 판 옆에 선수 줄이 세로로 쌓였을 때의 위·아래 여백(선수 줄 + 간격 + 판 테두리)
       function stackedChrome() {
@@ -2270,7 +2395,7 @@
       function boardWidthFor(chromeH) {
         const maxByWidth = Math.max(200, availW - shellX);
         const baseW = Math.min(560, maxByWidth);
-        const fitted = Math.min(maxByWidth, Math.max(200, availH - chromeH) * 0.9);
+        const fitted = Math.min(maxByWidth, Math.max(200, availH - chromeH - SAFETY_H) * 0.9);
         let chosen = fitted;
         if (fitted < baseW && fitted < baseW * 0.9) chosen = baseW;
         return Math.max(280, Math.min(chosen, maxByWidth));
@@ -2949,6 +3074,7 @@
 
     window.addEventListener('resize', scheduleFit);
     window.addEventListener('orientationchange', () => setTimeout(scheduleFit, 200));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleFit);
     window.onload = () => {
       startNewGame();
