@@ -2224,7 +2224,16 @@
 
       const availH = Math.max(240, window.innerHeight - (mainRect.top + padT) - padB);
       const wByHeight = (availH - chromeH) * 0.9;
-      const canvasW = Math.floor(Math.max(280, Math.min(availW - shellX, wByHeight)));
+      const maxByWidth = availW - shellX;
+      // 기본(560)보다 작아지지 않게 — 폴드 펼친 화면처럼 지금 크기가 알맞은 화면은 그대로 두고,
+      // 큰 화면에서만 화면에 맞춰 키운다.
+      const baseW = Math.min(560, maxByWidth);
+      const fitted = Math.min(maxByWidth, wByHeight);
+      // 화면이 좁아 많이 줄여야 하는 경우(폴드 펼침 등)에는 지금 크기를 지키고,
+      // 조금만 양보하면 스크롤 없이 들어가는 경우에는 화면에 맞춘다.
+      let chosen = fitted;
+      if (fitted < baseW && fitted < baseW * 0.9) chosen = baseW;
+      const canvasW = Math.floor(Math.max(280, Math.min(chosen, maxByWidth)));
       const colMax = Math.round(canvasW + shellX);
       rootStyle.setProperty('--board-col-max', colMax + 'px');
     }
