@@ -1,0 +1,35 @@
+{
+  "name": "명인 장기 by 이성현",
+  "short_name": "명인 장기",
+  "description": "대한장기 표준규칙 · 아마 5급부터 아마 5단까지 AI 기력을 골라 두는 장기",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "/janggi/",
+  "start_url": "/janggi/",
+  "scope": "/janggi/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#1c1510",
+  "theme_color": "#1c1510",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
