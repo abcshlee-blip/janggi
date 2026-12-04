@@ -246,8 +246,45 @@
       }
       /* 가로 화면에서는 위·아래 선수 줄을 슬림하게 */
       .player-bar {
-        padding-top: 3px;
-        padding-bottom: 3px;
+        padding-top: 5px;
+        padding-bottom: 5px;
+      }
+
+      /* 화면 높이가 빠듯해 '선수 줄을 옆으로 옮기면 판이 더 커지는' 경우에만
+         (스크립트가 .bars-side 를 붙임) 선수 줄을 오른쪽 상황판 위로 보낸다 */
+      #appMain.bars-side {
+        display: grid;
+        grid-template-columns: auto 290px;
+        grid-template-rows: auto auto auto;
+        column-gap: 20px;
+        row-gap: 8px;
+        align-content: start;
+        justify-content: center;
+      }
+      #appMain.bars-side #boardCol {
+        display: contents;
+      }
+      #appMain.bars-side #topPlayerBar {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      #appMain.bars-side #bottomPlayerBar {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      #appMain.bars-side #bikjangBar {
+        grid-column: 1;
+        grid-row: 4;
+      }
+      #appMain.bars-side #boardShell {
+        grid-column: 1;
+        grid-row: 1 / span 3;
+        width: var(--board-col-max, 620px);
+        max-width: 100%;
+      }
+      #appMain.bars-side #sidePanel {
+        grid-column: 2;
+        grid-row: 3;
       }
     }
   </style>
@@ -2185,6 +2222,7 @@
 
       // 폰은 지금 크기 그대로 둔다
       if (window.innerWidth < 640) {
+        appMainEl.classList.remove('bars-side');
         rootStyle.removeProperty('--board-col-max');
         return;
       }
@@ -2210,32 +2248,46 @@
       const shellY = (parseFloat(shellCS.paddingTop) || 0) + (parseFloat(shellCS.paddingBottom) || 0)
                    + (parseFloat(shellCS.borderTopWidth) || 0) + (parseFloat(shellCS.borderBottomWidth) || 0);
 
-      const colCS = getComputedStyle(boardColEl);
-      const colGap = parseFloat(colCS.rowGap || colCS.gap) || 0;
-      let chromeH = shellY;
-      let itemCount = 1;
-      Array.prototype.forEach.call(boardColEl.children, (el) => {
-        if (el === boardShellEl) return;
-        if (el.offsetParent === null) return; // 숨김(빅장 안내 등)
-        chromeH += el.getBoundingClientRect().height;
-        itemCount++;
-      });
-      chromeH += colGap * Math.max(0, itemCount - 1);
-
       const availH = Math.max(240, window.innerHeight - (mainRect.top + padT) - padB);
-      const wByHeight = (availH - chromeH) * 0.9;
-      const maxByWidth = availW - shellX;
+
+      // 판 옆에 선수 줄이 세로로 쌓였을 때의 위·아래 여백(선수 줄 + 간격 + 판 테두리)
+      function stackedChrome() {
+        const colCS = getComputedStyle(boardColEl);
+        const colGap = parseFloat(colCS.rowGap || colCS.gap) || 0;
+        let chrome = shellY;
+        let count = 1;
+        Array.prototype.forEach.call(boardColEl.children, (el) => {
+          if (el === boardShellEl) return;
+          if (el.offsetParent === null) return; // 숨김(빅장 안내 등)
+          chrome += el.getBoundingClientRect().height;
+          count++;
+        });
+        return chrome + colGap * Math.max(0, count - 1);
+      }
+
       // 기본(560)보다 작아지지 않게 — 폴드 펼친 화면처럼 지금 크기가 알맞은 화면은 그대로 두고,
-      // 큰 화면에서만 화면에 맞춰 키운다.
-      const baseW = Math.min(560, maxByWidth);
-      const fitted = Math.min(maxByWidth, wByHeight);
-      // 화면이 좁아 많이 줄여야 하는 경우(폴드 펼침 등)에는 지금 크기를 지키고,
-      // 조금만 양보하면 스크롤 없이 들어가는 경우에는 화면에 맞춘다.
-      let chosen = fitted;
-      if (fitted < baseW && fitted < baseW * 0.9) chosen = baseW;
-      const canvasW = Math.floor(Math.max(280, Math.min(chosen, maxByWidth)));
-      const colMax = Math.round(canvasW + shellX);
-      rootStyle.setProperty('--board-col-max', colMax + 'px');
+      // 큰 화면에서만 화면에 맞춰 키운다. (조금만 양보하면 스크롤 없이 들어가면 그쪽을 택한다)
+      function boardWidthFor(chromeH) {
+        const maxByWidth = Math.max(200, availW - shellX);
+        const baseW = Math.min(560, maxByWidth);
+        const fitted = Math.min(maxByWidth, Math.max(200, availH - chromeH) * 0.9);
+        let chosen = fitted;
+        if (fitted < baseW && fitted < baseW * 0.9) chosen = baseW;
+        return Math.max(280, Math.min(chosen, maxByWidth));
+      }
+
+      // 선수 줄을 오른쪽 상황판 위로 옮기면 판이 더 커지는 화면(가로 2열)에서만 옮긴다
+      appMainEl.classList.remove('bars-side');
+      const stackedW = boardWidthFor(stackedChrome());
+      let useSideBars = false;
+      if (window.innerWidth >= 1024 && window.innerHeight >= 800) {
+        const sideW = boardWidthFor(shellY);
+        useSideBars = sideW > stackedW * 1.08;
+      }
+      if (useSideBars) appMainEl.classList.add('bars-side');
+
+      const canvasW = Math.floor(useSideBars ? boardWidthFor(shellY) : stackedW);
+      rootStyle.setProperty('--board-col-max', Math.round(canvasW + shellX) + 'px');
     }
 
     let fitPending = 0;
