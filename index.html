@@ -1440,17 +1440,17 @@
       const historyTable = new Int32Array(90 * 90);
 
       const LEVEL_CONFIGS = {
-        // 입문 (아마 9급~6급): 얕은 수읽기 + 큰 무작위 오차로 초보자도 이길 수 있게
-        1:  { name: '아마 9급', maxDepth: 2,  timeMs: 120,  quiesce: false, advEval: false, noise: 330, topK: 6, lmr: false, checkExt: false, qDepth: 2 },
-        2:  { name: '아마 8급', maxDepth: 2,  timeMs: 160,  quiesce: false, advEval: false, noise: 280, topK: 6, lmr: false, checkExt: false, qDepth: 2 },
-        3:  { name: '아마 7급', maxDepth: 3,  timeMs: 210,  quiesce: false, advEval: false, noise: 230, topK: 5, lmr: false, checkExt: false, qDepth: 3 },
-        4:  { name: '아마 6급', maxDepth: 3,  timeMs: 280,  quiesce: true,  advEval: false, noise: 175, topK: 5, lmr: false, checkExt: false, qDepth: 3 },
-        // 초급~고급 (아마 5급~1급): 시간을 채워 수읽기하고, 무작위 오차를 줄여 간다
-        5:  { name: '아마 5급', maxDepth: 5,  timeMs: 450,  quiesce: true,  advEval: true,  noise: 115, topK: 4, lmr: false, checkExt: false, qDepth: 4 },
-        6:  { name: '아마 4급', maxDepth: 6,  timeMs: 600,  quiesce: true,  advEval: true,  noise: 80,  topK: 4, lmr: false, checkExt: false, qDepth: 4 },
-        7:  { name: '아마 3급', maxDepth: 7,  timeMs: 750,  quiesce: true,  advEval: true,  noise: 55,  topK: 3, lmr: false, checkExt: true,  qDepth: 4 },
-        8:  { name: '아마 2급', maxDepth: 8,  timeMs: 900,  quiesce: true,  advEval: true,  noise: 32,  topK: 3, lmr: true,  checkExt: true,  qDepth: 5 },
-        9:  { name: '아마 1급', maxDepth: 9,  timeMs: 1100, quiesce: true,  advEval: true,  noise: 12,  topK: 2, lmr: true,  checkExt: true,  qDepth: 5 },
+        // 입문~초급 (아마 9급~6급): 기본 포진·정지 탐색을 갖춰 어이없는 대마 헌납은 막고, 현실적인 급수 오차만 허용
+        1:  { name: '아마 9급', maxDepth: 3,  timeMs: 220,  quiesce: true,  advEval: true,  noise: 130, maxDrop: 260, topK: 5, lmr: false, checkExt: false, qDepth: 3 },
+        2:  { name: '아마 8급', maxDepth: 4,  timeMs: 280,  quiesce: true,  advEval: true,  noise: 105, maxDrop: 210, topK: 4, lmr: false, checkExt: false, qDepth: 3 },
+        3:  { name: '아마 7급', maxDepth: 4,  timeMs: 360,  quiesce: true,  advEval: true,  noise: 85,  maxDrop: 170, topK: 4, lmr: false, checkExt: true,  qDepth: 4 },
+        4:  { name: '아마 6급', maxDepth: 5,  timeMs: 480,  quiesce: true,  advEval: true,  noise: 68,  maxDrop: 135, topK: 4, lmr: true,  checkExt: true,  qDepth: 4 },
+        // 중급~고급 (아마 5급~1급): 널무브·가지치기로 실전 수읽기 깊이를 확보하며 1단까지 자연스럽게 이어진다
+        5:  { name: '아마 5급', maxDepth: 5,  timeMs: 600,  quiesce: true,  advEval: true,  noise: 52,  maxDrop: 105, topK: 3, lmr: true,  checkExt: true,  qDepth: 4, nullMove: true },
+        6:  { name: '아마 4급', maxDepth: 6,  timeMs: 750,  quiesce: true,  advEval: true,  noise: 38,  maxDrop: 80,  topK: 3, lmr: true,  checkExt: true,  qDepth: 5, nullMove: true },
+        7:  { name: '아마 3급', maxDepth: 7,  timeMs: 900,  quiesce: true,  advEval: true,  noise: 26,  maxDrop: 55,  topK: 3, lmr: true,  checkExt: true,  qDepth: 5, nullMove: true },
+        8:  { name: '아마 2급', maxDepth: 8,  timeMs: 1100, quiesce: true,  advEval: true,  noise: 16,  maxDrop: 35,  topK: 2, lmr: true,  checkExt: true,  qDepth: 5, nullMove: true },
+        9:  { name: '아마 1급', maxDepth: 9,  timeMs: 1350, quiesce: true,  advEval: true,  noise: 8,   maxDrop: 18,  topK: 2, lmr: true,  checkExt: true,  qDepth: 6, nullMove: true },
         // 유단자 (아마 1단~9단): 무작위 오차 0, 널무브·장군 연장·가지치기로 시간을 끝까지 쓴다
         10: { name: '아마 1단', maxDepth: 10, timeMs: 1700, quiesce: true,  advEval: true,  noise: 0,   topK: 1, lmr: true,  checkExt: true,  qDepth: 6, nullMove: true },
         11: { name: '아마 2단', maxDepth: 11, timeMs: 2100, quiesce: true,  advEval: true,  noise: 0,   topK: 1, lmr: true,  checkExt: true,  qDepth: 6, nullMove: true },
@@ -1768,18 +1768,27 @@
 
         if (cfg.noise > 0 && rootScored.length > 1) {
           rootScored.sort((a, b) => b.score - a.score);
-          const pool = rootScored.slice(0, Math.min(cfg.topK, rootScored.length));
-          let chosen = pool[0];
-          let maxNoisy = -INF;
-          for (let i = 0; i < pool.length; i++) {
-            const noisy = pool[i].score + (Math.random() - 0.5) * 2 * cfg.noise;
-            if (noisy > maxNoisy) {
-              maxNoisy = noisy;
-              chosen = pool[i];
+          const topScore = rootScored[0].score;
+          const maxDrop = cfg.maxDrop || (cfg.noise * 2);
+          const pool = [];
+          for (let i = 0; i < rootScored.length && pool.length < cfg.topK; i++) {
+            if (topScore - rootScored[i].score <= maxDrop) {
+              pool.push(rootScored[i]);
             }
           }
-          bestMove = chosen.move;
-          bestScore = chosen.score;
+          if (pool.length > 1) {
+            let chosen = pool[0];
+            let maxNoisy = -INF;
+            for (let i = 0; i < pool.length; i++) {
+              const noisy = pool[i].score + (Math.random() - 0.5) * 2 * cfg.noise;
+              if (noisy > maxNoisy) {
+                maxNoisy = noisy;
+                chosen = pool[i];
+              }
+            }
+            bestMove = chosen.move;
+            bestScore = chosen.score;
+          }
         }
 
         const choEval = side === CHO ? bestScore : -bestScore;
@@ -1932,15 +1941,15 @@
     // 3. GAME STATE & SETUP
     // =========================================================================
     const LEVEL_META = {
-      1:  { label: '아마 9급', desc: '입문 — 두 수 앞 기물 잡기를 알아채고, 좋지 않은 수도 자주 두어 초보자가 연습하기 좋습니다.' },
-      2:  { label: '아마 8급', desc: '입문 — 기본 행마에 익숙해지며 한 수 앞 기물 잡기부터 챙깁니다.' },
-      3:  { label: '아마 7급', desc: '왕초보 탈출 — 세 수 앞 교환을 헤아리기 시작하고 아직 실수가 잦습니다.' },
-      4:  { label: '아마 6급', desc: '초급 — 간단한 외통수와 기물 잡기를 알아채고, 교환 계산이 자리 잡습니다.' },
-      5:  { label: '아마 5급', desc: '초급 — 네댓 수 앞 전술과 기본 포진을 익히며, 부담 없이 두기 좋은 기력입니다.' },
-      6:  { label: '아마 4급', desc: '초중급 — 교환 이득과 간단한 협공을 알아채고, 큰 실수가 줄어듭니다.' },
-      7:  { label: '아마 3급', desc: '중급 — 다섯 수 앞을 읽으며 차·포 협공과 궁 수비를 함께 봅니다.' },
-      8:  { label: '아마 2급', desc: '중급 상 — 여섯 수 앞 수읽기에 가지치기를 더해, 빈틈을 놓치지 않고 응수합니다.' },
-      9:  { label: '아마 1급', desc: '고급 — 일곱 수 앞을 읽고 장군이 이어지는 수순을 끝까지 계산하는 실전 기력입니다.' },
+      1:  { label: '아마 9급', desc: '입문 — 기본 포진과 공짜 기물 방어는 챙기되, 세 수 안팎의 수읽기로 종종 졸·자리 손해를 허용합니다.' },
+      2:  { label: '아마 8급', desc: '입문 상 — 네 수 앞 교환까지 살피며 기본 행마와 포진이 안정되지만, 전술적 빈틈이 남아 있습니다.' },
+      3:  { label: '아마 7급', desc: '초급 하 — 네 수 앞 수읽기와 장군 수순을 챙기며, 어이없는 기물 손실 없이 실전 감각으로 둡니다.' },
+      4:  { label: '아마 6급', desc: '초급 — 다섯 수 앞 교환과 간단한 협공을 계산하며, 중반 기물 전개와 궁 수비가 탄탄해집니다.' },
+      5:  { label: '아마 5급', desc: '초중급 — 다섯 수 앞 전술에 널무브 탐색을 더해, 공수 균형과 기본 맥점을 안정적으로 짚어냅니다.' },
+      6:  { label: '아마 4급', desc: '중급 하 — 여섯 수 앞을 읽으며 차·포 협공과 기물 이득을 정확히 노리고 큰 실수가 거의 없습니다.' },
+      7:  { label: '아마 3급', desc: '중급 — 일곱 수 앞 수읽기로 중반 전술과 궁 수비를 단단히 엮는 실전 동호인 기력입니다.' },
+      8:  { label: '아마 2급', desc: '중급 상 — 여덟 수 앞 수읽기와 정교한 형세 판단으로 작은 빈틈도 놓치지 않고 응수합니다.' },
+      9:  { label: '아마 1급', desc: '유단자 직전 — 아마 1단에 바짝 다가선 여덟 수 앞 정밀 수읽기와 깊은 정지 탐색으로 팽팽하게 맞섭니다.' },
       10: { label: '아마 1단', desc: '유단자 입문 — 여덟 수 앞을 내다보고, 널무브·장군 연장으로 빈틈없이 응수합니다.' },
       11: { label: '아마 2단', desc: '중견 유단자 — 여덟~아홉 수 앞 수읽기와 정밀한 교환 계산으로 빈틈을 파고듭니다.' },
       12: { label: '아마 3단', desc: '강유단자 — 아홉 수 앞을 읽으며, 긴 수순을 끝까지 계산해 실수를 거의 하지 않습니다.' },

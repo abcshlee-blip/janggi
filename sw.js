@@ -5,7 +5,7 @@
                같은 사이트 자원은 네트워크 우선(실패 시 캐시)
    덕분에 비행기 모드나 신호가 약한 곳에서도 대국 화면이 그대로 뜬다.
 */
-const CACHE_VERSION = "myeongin-janggi-v5";
+const CACHE_VERSION = "myeongin-janggi-v6";
 const SHELL_CACHE = CACHE_VERSION + "-shell";
 const RUNTIME_CACHE = CACHE_VERSION + "-runtime";
 
